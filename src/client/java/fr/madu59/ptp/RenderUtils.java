@@ -5,8 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.debug.DebugRenderer;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class RenderUtils {
@@ -21,9 +21,7 @@ public class RenderUtils {
         matrices.pushPose();
         matrices.translate(-camera.x, -camera.y, -camera.z);
 
-        VertexConsumer quadConsumer = context.consumers().getBuffer(RenderType.debugFilledBox());
-
-        addChainedFilledBoxVertices(matrices, quadConsumer, minX, minY, minZ, maxX, maxY, maxZ, colorComponents[0], colorComponents[1], colorComponents[2], alpha);
+        DebugRenderer.renderFilledBox(matrices, context.consumers(), minX, minY, minZ, maxX, maxY, maxZ, colorComponents[0], colorComponents[1], colorComponents[2], alpha);
 
         matrices.popPose();
     }
@@ -46,51 +44,6 @@ public class RenderUtils {
         PoseStack.Pose pose = poseStack.last();
         vertexConsumer.addVertex(pose, vector3f).setColor(i).setNormal(pose, (float) vec3.x, (float) vec3.y, (float) vec3.z);
         vertexConsumer.addVertex(pose, (float) ((double) vector3f.x() + vec3.x), (float) ((double) vector3f.y() + vec3.y), (float) ((double) vector3f.z() + vec3.z)).setColor(i).setNormal(pose, (float) vec3.x, (float) vec3.y, (float) vec3.z);
-    }
-
-
-    private static void addChainedFilledBoxVertices(PoseStack poseStack, VertexConsumer vertexConsumer, double d, double e, double f, double g, double h, double i, float j, float k, float l, float m) {
-        addChainedFilledBoxVertices(poseStack, vertexConsumer, (float) d, (float) e, (float) f, (float) g, (float) h, (float) i, j, k, l, m);
-    }
-
-    private static void addChainedFilledBoxVertices(PoseStack poseStack, VertexConsumer vertexConsumer, float f, float g, float h, float i, float j, float k, float l, float m, float n, float o) {
-        Matrix4f matrix4f = poseStack.last().pose();
-
-        // X-
-        vertexConsumer.addVertex(matrix4f, f, g, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, g, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, j, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, j, h).setColor(l, m, n, o);
-
-        // X +
-        vertexConsumer.addVertex(matrix4f, i, g, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, j, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, j, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, g, k).setColor(l, m, n, o);
-
-        // Y-
-        vertexConsumer.addVertex(matrix4f, f, g, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, g, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, g, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, g, k).setColor(l, m, n, o);
-
-        // Y+
-        vertexConsumer.addVertex(matrix4f, f, j, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, j, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, j, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, j, h).setColor(l, m, n, o);
-
-        // Z-
-        vertexConsumer.addVertex(matrix4f, i, g, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, j, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, j, k).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, g, k).setColor(l, m, n, o);
-
-        // Z+
-        vertexConsumer.addVertex(matrix4f, f, g, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, f, j, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, j, h).setColor(l, m, n, o);
-        vertexConsumer.addVertex(matrix4f, i, g, h).setColor(l, m, n, o);
     }
 
     private static void renderLineBox(PoseStack.Pose pose, VertexConsumer vertexConsumer, double d, double e, double f, double g, double h, double i, float j, float k, float l, float m) {
