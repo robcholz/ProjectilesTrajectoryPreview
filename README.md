@@ -31,7 +31,7 @@ To edit the settings of the mod:
 
 ## 🛑 Usage on servers 
 
-This mod doesn't work on servers to prevent using it as a cheat in PVP. If you want to have it on your custom servers, you still can, just install the mod on both, the client and the server.
+Projectile previews now work everywhere, including servers, without requiring a server-side install. Please be mindful of the rules on the servers you join.
 
 ## 📦 Modpack
 
