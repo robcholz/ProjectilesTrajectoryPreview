@@ -34,6 +34,7 @@ public class ProjectileInfo {
     private static final double TRIDENT_SHOOT_POWER = 2.5;
     private static final double SNOWBALL_SHOOT_POWER = 1.5;
     private static final double POTION_SHOOT_POWER = 0.5;
+    private static final double FIREBALL_SHOOT_POWER = 1.5;
 
     public ProjectileInfo(double gravity, double drag, Vec3 initialVelocity, Vec3 offset, Vec3 position, boolean hasWaterCollision, double waterDrag, List<Integer> order) {
         this.gravity = gravity;
@@ -148,6 +149,16 @@ public class ProjectileInfo {
             waterDrag = 0.8;
 
             Vec3 vel = player.getViewVector(tickProgress);
+            Vec3 offset = new Vec3(0.2, -0.06, 0.2);
+
+            projectileInfoList.add(new ProjectileInfo(gravity, drag, vel, offset, position, false, waterDrag, ORDER_MDG));
+
+        } else if (item instanceof FireChargeItem) {
+            gravity = 0;
+            drag = 0.95;
+            waterDrag = 0.8;
+
+            Vec3 vel = player.getViewVector(tickProgress).scale(FIREBALL_SHOOT_POWER);
             Vec3 offset = new Vec3(0.2, -0.06, 0.2);
 
             projectileInfoList.add(new ProjectileInfo(gravity, drag, vel, offset, position, false, waterDrag, ORDER_MDG));
