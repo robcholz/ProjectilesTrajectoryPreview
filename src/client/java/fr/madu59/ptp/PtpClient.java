@@ -2,18 +2,18 @@ package fr.madu59.ptp;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import fr.madu59.ptp.config.ClientCommands;
 import fr.madu59.ptp.config.SettingsManager;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.HumanoidArm;
@@ -28,7 +28,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +37,7 @@ public class PtpClient implements ClientModInitializer {
 
     private static final Minecraft client = Minecraft.getInstance();
     private static KeyMapping keyMapping;
-    private static final String CATEGORY = "category.ptp.ptp";
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("ptp", "ptp"));
 
 
     @Override
@@ -46,10 +45,10 @@ public class PtpClient implements ClientModInitializer {
         ClientCommands.register();
         registerKeyMappings();
 
-        WorldRenderEvents.AFTER_ENTITIES.register(PtpClient::renderOverlay);
+        LevelRenderEvents.COLLECT_SUBMITS.register(PtpClient::renderOverlay);
     }
 
-    public static void renderOverlay(WorldRenderContext context) {
+    public static void renderOverlay(LevelRenderContext context) {
         Player player = client.player;
         if (player == null || !isEnabled()) return;
 
@@ -73,7 +72,7 @@ public class PtpClient implements ClientModInitializer {
         }
     }
 
-    private static void showItemTrajectory(WorldRenderContext context, Player player, ProjectileInfo projectileInfo, int handMultiplier) {
+    private static void showItemTrajectory(LevelRenderContext context, Player player, ProjectileInfo projectileInfo, int handMultiplier) {
         float tickProgress = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eye = player.getEyePosition(tickProgress);
         Vec3 pos = projectileInfo.position == null ? player.getEyePosition() : projectileInfo.position;
@@ -86,7 +85,7 @@ public class PtpClient implements ClientModInitializer {
         renderTrajectory(context, previewImpact.trajectoryPoints, handToEyeDelta, color, previewImpact.hasHit);
     }
 
-    private static void showProjectileTrajectory(WorldRenderContext context, Player player, List<ProjectileInfo> projectileInfoList, int handMultiplier) {
+    private static void showProjectileTrajectory(LevelRenderContext context, Player player, List<ProjectileInfo> projectileInfoList, int handMultiplier) {
         float tickProgress = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eye = player.getEyePosition(tickProgress);
 
@@ -129,7 +128,7 @@ public class PtpClient implements ClientModInitializer {
         }
     }
 
-    private static Vec3 GetHandToEyeDelta(Player player, Vec3 offset, WorldRenderContext context, Vec3 startPos, Vec3 eye, int handMultiplier, float tickProgress) {
+    private static Vec3 GetHandToEyeDelta(Player player, Vec3 offset, LevelRenderContext context, Vec3 startPos, Vec3 eye, int handMultiplier, float tickProgress) {
 
         float yaw = (float) Math.toRadians(-player.getViewYRot(tickProgress));
         float pitch = (float) Math.toRadians(-player.getViewXRot(tickProgress));
@@ -138,55 +137,55 @@ public class PtpClient implements ClientModInitializer {
         Vec3 up = new Vec3(-Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch), -Math.sin(pitch) * Math.cos(yaw)).normalize();
         Vec3 right = forward.cross(up).normalize();
 
-        if (client.gameRenderer.getMainCamera().isDetached()) offset = offset.scale(0);
+        if (client.gameRenderer.mainCamera().isDetached()) offset = offset.scale(0);
 
         return right.scale(handMultiplier * offset.x).add(up.scale(offset.y)).add(forward.scale(offset.z)).add(eye.subtract(startPos));
     }
 
-    private static void renderTrajectory(WorldRenderContext context, List<Vec3> trajectoryPoints, Vec3 handToEyeDelta, int color, boolean hasHit) {
-
-        VertexConsumer lineConsumer = context.consumers().getBuffer(RenderType.lines());
-        Vec3 cam = context.camera().getPosition();
-        PoseStack matrices = context.matrixStack();
+    private static void renderTrajectory(LevelRenderContext context, List<Vec3> trajectoryPoints, Vec3 handToEyeDelta, int color, boolean hasHit) {
+        Vec3 cam = context.levelState().cameraRenderState.pos;
+        PoseStack matrices = context.poseStack();
         matrices.pushPose();
         matrices.translate(-cam.x, -cam.y, -cam.z);
 
-        for (int i = 0; i < trajectoryPoints.size() - 1; i++) {
-            Vec3 lerpedDelta = handToEyeDelta.scale((trajectoryPoints.size() - (i * 1.0)) / trajectoryPoints.size());
-            Vec3 nextLerpedDelta = handToEyeDelta.scale((trajectoryPoints.size() - (i + 1 * 1.0)) / trajectoryPoints.size());
-            Vec3 pos = trajectoryPoints.get(i).add(lerpedDelta);
-            Vec3 dir = (trajectoryPoints.get(i + 1).add(nextLerpedDelta)).subtract(pos);
-            if (SettingsManager.TRAJECTORY_STYLE.getValueAsString().equals("Dashed")) {
-                dir = dir.scale(0.5);
-            } else if (SettingsManager.TRAJECTORY_STYLE.getValueAsString().equals("Dotted")) {
-                dir = dir.scale(0.15);
+        context.submitNodeCollector().submitCustomGeometry(matrices, RenderTypes.linesTranslucent(), (pose, lineConsumer) -> {
+            for (int i = 0; i < trajectoryPoints.size() - 1; i++) {
+                Vec3 lerpedDelta = handToEyeDelta.scale((trajectoryPoints.size() - (i * 1.0)) / trajectoryPoints.size());
+                Vec3 nextLerpedDelta = handToEyeDelta.scale((trajectoryPoints.size() - (i + 1 * 1.0)) / trajectoryPoints.size());
+                Vec3 pos = trajectoryPoints.get(i).add(lerpedDelta);
+                Vec3 dir = (trajectoryPoints.get(i + 1).add(nextLerpedDelta)).subtract(pos);
+                if (SettingsManager.TRAJECTORY_STYLE.getValueAsString().equals("Dashed")) {
+                    dir = dir.scale(0.5);
+                } else if (SettingsManager.TRAJECTORY_STYLE.getValueAsString().equals("Dotted")) {
+                    dir = dir.scale(0.15);
+                }
+                Vector3f floatPos = new Vector3f((float) pos.x, (float) pos.y, (float) pos.z);
+
+                RenderUtils.renderVector(pose, lineConsumer, floatPos, dir, color);
             }
-            Vector3f floatPos = new Vector3f((float) pos.x, (float) pos.y, (float) pos.z);
 
-            RenderUtils.renderVector(matrices, lineConsumer, floatPos, dir, color);
-        }
+            if (hasHit) {
 
-        if (hasHit) {
+                Vec3 pos = trajectoryPoints.getLast();
 
-            Vec3 pos = trajectoryPoints.getLast();
+                double r = 0.1;
+                double x = pos.x;
+                double y = pos.y;
+                double z = pos.z;
 
-            double r = 0.1;
-            double x = pos.x;
-            double y = pos.y;
-            double z = pos.z;
+                Vector3f floatPos = new Vector3f((float) (x - r), (float) y, (float) z);
+                Vec3 dir = new Vec3(2 * r, 0, 0);
+                RenderUtils.renderVector(pose, lineConsumer, floatPos, dir, color);
 
-            Vector3f floatPos = new Vector3f((float) (x - r), (float) y, (float) z);
-            Vec3 dir = new Vec3(2 * r, 0, 0);
-            RenderUtils.renderVector(matrices, lineConsumer, floatPos, dir, color);
+                floatPos = new Vector3f((float) x, (float) (y - r), (float) z);
+                dir = new Vec3(0, 2 * r, 0);
+                RenderUtils.renderVector(pose, lineConsumer, floatPos, dir, color);
 
-            floatPos = new Vector3f((float) x, (float) (y - r), (float) z);
-            dir = new Vec3(0, 2 * r, 0);
-            RenderUtils.renderVector(matrices, lineConsumer, floatPos, dir, color);
-
-            floatPos = new Vector3f((float) x, (float) y, (float) (z - r));
-            dir = new Vec3(0, 0, 2 * r);
-            RenderUtils.renderVector(matrices, lineConsumer, floatPos, dir, color);
-        }
+                floatPos = new Vector3f((float) x, (float) y, (float) (z - r));
+                dir = new Vec3(0, 0, 2 * r);
+                RenderUtils.renderVector(pose, lineConsumer, floatPos, dir, color);
+            }
+        });
 
         matrices.popPose();
     }
@@ -288,10 +287,10 @@ public class PtpClient implements ClientModInitializer {
     }
 
     private static void registerKeyMappings() {
-        keyMapping = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        keyMapping = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "ptp.key.item_drop_trajectory",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_B,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_B,
                 CATEGORY
         ));
     }

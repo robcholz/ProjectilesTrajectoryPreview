@@ -3,11 +3,12 @@ package fr.madu59.ptp.config.configScreen;
 import fr.madu59.ptp.config.Option;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -21,7 +22,7 @@ public class MyConfigListWidget extends ContainerObjectSelectionList<MyConfigLis
     }
 
     @Override
-    protected int getScrollbarPosition() {
+    protected int scrollBarX() {
         return this.getX() + this.getWidth() - 6;
     }
 
@@ -59,11 +60,11 @@ public class MyConfigListWidget extends ContainerObjectSelectionList<MyConfigLis
         }
 
         @Override
-        public void render(GuiGraphics context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
             Font textRenderer = Minecraft.getInstance().font;
-            int textX = x + entryWidth / 2;
-            int textY = y + (entryHeight - textRenderer.lineHeight) / 2;
-            context.drawCenteredString(textRenderer, Component.translatable(this.name), textX, textY, 0xFFFFFFFF);
+            int textX = this.getContentX() + this.getContentWidth() / 2;
+            int textY = this.getContentY() + (this.getContentHeight() - textRenderer.lineHeight) / 2;
+            graphics.centeredText(textRenderer, Component.translatable(this.name), textX, textY, 0xFFFFFFFF);
         }
 
         @Override
@@ -94,15 +95,20 @@ public class MyConfigListWidget extends ContainerObjectSelectionList<MyConfigLis
         }
 
         @Override
-        public void render(GuiGraphics context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            int x = this.getContentX();
+            int y = this.getContentY();
+            int entryWidth = this.getContentWidth();
+            int entryHeight = this.getContentHeight();
+
             this.button.setY(y + (entryHeight - this.button.getHeight()) / 2);
             this.button.setX(x + entryWidth - this.button.getWidth() - 10);
-            this.button.render(context, mouseX, mouseY, tickDelta);
+            this.button.extractRenderState(graphics, mouseX, mouseY, a);
 
             if (this.description == null) return;
 
             Font textRenderer = Minecraft.getInstance().font;
-            context.drawString(textRenderer, Component.literal(indent + this.name), x + 10, y + (entryHeight - textRenderer.lineHeight) / 2, 0xFFFFFFFF, true);
+            graphics.text(textRenderer, Component.literal(indent + this.name), x + 10, y + (entryHeight - textRenderer.lineHeight) / 2, 0xFFFFFFFF, true);
         }
 
         @Override
@@ -116,8 +122,8 @@ public class MyConfigListWidget extends ContainerObjectSelectionList<MyConfigLis
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int buttonCode) {
-            if (this.button.mouseClicked(mouseX, mouseY, buttonCode)) {
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            if (this.button.mouseClicked(event, doubleClick)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
                 if (this.option != null) {
                     this.button.setMessage(Component.literal(this.option.getValueAsTranslatedString()));

@@ -1,7 +1,7 @@
 package fr.madu59.ptp.config.configScreen;
 
 import fr.madu59.ptp.config.SettingsManager;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -63,7 +63,7 @@ public class PtpConfigScreen extends Screen {
         }, INDENT);
 
         Button doneButton = Button.builder(Component.literal("Done"), b -> {
-            this.minecraft.setScreen(this.parent);
+            this.minecraft.gui.setScreen(this.parent);
             SettingsManager.saveSettings(SettingsManager.ALL_OPTIONS);
         }).bounds(this.width / 2 - 50, this.height - 30, 100, 20).build();
 
@@ -73,14 +73,13 @@ public class PtpConfigScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
         SettingsManager.saveSettings(SettingsManager.ALL_OPTIONS);
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        this.list.render(context, mouseX, mouseY, delta);
-        super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        super.extractRenderState(graphics, mouseX, mouseY, a);
+        graphics.centeredText(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
     }
 }
